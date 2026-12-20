@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, editable app name, streaks, and settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "appName": { "type": "string", "description": "Editable app name (default BLUE)" },
+        "displayName": { "type": "string", "description": "Display name shown on certificates" },
+        "streakCount": { "type": "integer", "description": "Current daily streak count" },
+        "bestStreak": { "type": "integer", "description": "Best daily streak achieved" },
+        "lastActiveDate": { "type": "string", "description": "ISO date string yyyy-MM-dd of last streak check-in" },
+        "totalTasksCompleted": { "type": "integer", "description": "Lifetime completed tasks count" },
+        "totalFocusMinutes": { "type": "integer", "description": "Lifetime coding/focus minutes logged" },
+        "notificationIntensity": { "type": "string", "enum": ["soft", "sassy", "chaos"] },
+        "reminderTimes": { "type": "array", "description": "Up to 10 HH:mm scheduled notification times" },
+        "selectedTopics": { "type": "array", "description": "Up to 12 learning topics" },
+        "wallpaperPreset": { "type": "string", "enum": ["blue_grain", "cream_scrap", "chrome_y2k", "custom"] },
+        "sfxMuted": { "type": "boolean" },
+        "themeMuted": { "type": "boolean" },
+        "themeVolume": { "type": "number", "description": "Theme song volume between 0.0 and 1.0" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "appName", "streakCount", "bestStreak", "createdAt", "updatedAt"]
+    },
+    "StickerTask": {
+      "title": "StickerTask",
+      "description": "Sticker to-do checklist item with time window and category",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "sticker": { "type": "string" },
+        "category": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "completedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "sticker", "category", "completed", "createdAt", "updatedAt"]
+    },
+    "FocusGoal": {
+      "title": "FocusGoal",
+      "description": "Daily coding or custom timed goal",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetMinutes": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "goalDate": { "type": "string" },
+        "sticker": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetMinutes", "elapsedSeconds", "goalDate", "sticker", "createdAt", "updatedAt"]
+    },
+    "FunnyReminder": {
+      "title": "FunnyReminder",
+      "description": "User-edited or AI-suggested funny notification message",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "message": { "type": "string" },
+        "intensity": { "type": "string", "enum": ["soft", "sassy", "chaos"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "message", "intensity", "enabled", "createdAt", "updatedAt"]
+    },
+    "LearnCard": {
+      "title": "LearnCard",
+      "description": "Gemini-generated bite-sized daily learning card",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "headline": { "type": "string" },
+        "tldr": { "type": "string" },
+        "funFact": { "type": "string" },
+        "tryThis": { "type": "string" },
+        "saved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "headline", "tldr", "saved", "createdAt", "updatedAt"]
+    },
+    "StyleSuggestion": {
+      "title": "StyleSuggestion",
+      "description": "Saved Style Lab recommendation card (no photos stored)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "paletteNote": { "type": "string" },
+        "sticker": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "description", "sticker", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and settings"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StickerTask" },
+      "description": "User sticker to-do tasks"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/FocusGoal" },
+      "description": "User daily code and custom focus goals"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/FunnyReminder" },
+      "description": "User funny reminder messages"
+    },
+    "/users/{userId}/learnCards/{cardId}": {
+      "schema": { "$ref": "#/entities/LearnCard" },
+      "description": "User generated and saved learn cards"
+    },
+    "/users/{userId}/styleSaves/{saveId}": {
+      "schema": { "$ref": "#/entities/StyleSuggestion" },
+      "description": "User saved Style Lab suggestion cards"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BLUE",
+  "description": "Y2K self-improvement companion with sticker to-dos, coding streaks, theme songs, and AI style lab",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

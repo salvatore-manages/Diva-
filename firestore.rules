@@ -1,0 +1,219 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidIntensity(value) {
+      return value in ['soft', 'sassy', 'chaos'];
+    }
+
+    function isValidWallpaper(value) {
+      return value in ['blue_grain', 'cream_scrap', 'chrome_y2k', 'custom'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 20 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 50)) &&
+        data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 100000 &&
+        data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 100000 &&
+        (!('lastActiveDate' in data) || (data.lastActiveDate is string && data.lastActiveDate.size() <= 20)) &&
+        (!('totalTasksCompleted' in data) || (data.totalTasksCompleted is int && data.totalTasksCompleted >= 0)) &&
+        (!('totalFocusMinutes' in data) || (data.totalFocusMinutes is int && data.totalFocusMinutes >= 0)) &&
+        (!('notificationIntensity' in data) || isValidIntensity(data.notificationIntensity)) &&
+        (!('reminderTimes' in data) || (data.reminderTimes is list && data.reminderTimes.size() <= 10 && (data.reminderTimes.size() == 0 || data.reminderTimes[0] is string))) &&
+        (!('selectedTopics' in data) || (data.selectedTopics is list && data.selectedTopics.size() <= 12 && (data.selectedTopics.size() == 0 || data.selectedTopics[0] is string))) &&
+        (!('wallpaperPreset' in data) || isValidWallpaper(data.wallpaperPreset)) &&
+        (!('sfxMuted' in data) || data.sfxMuted is bool) &&
+        (!('themeMuted' in data) || data.themeMuted is bool) &&
+        (!('themeVolume' in data) || (data.themeVolume is number && data.themeVolume >= 0 && data.themeVolume <= 1)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('startTime' in data) || (data.startTime is string && data.startTime.size() <= 10)) &&
+        (!('endTime' in data) || (data.endTime is string && data.endTime.size() <= 10)) &&
+        data.sticker is string && data.sticker.size() >= 1 && data.sticker.size() <= 30 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 30 &&
+        data.completed is bool &&
+        (!('completedDate' in data) || (data.completedDate is string && data.completedDate.size() <= 20)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGoal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.targetMinutes is int && data.targetMinutes >= 1 && data.targetMinutes <= 720 &&
+        data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 864000 &&
+        data.goalDate is string && data.goalDate.size() <= 20 &&
+        data.sticker is string && data.sticker.size() >= 1 && data.sticker.size() <= 30 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 240 &&
+        isValidIntensity(data.intensity) &&
+        data.enabled is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLearnCard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 40 &&
+        data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 120 &&
+        data.tldr is string && data.tldr.size() >= 1 && data.tldr.size() <= 600 &&
+        (!('funFact' in data) || (data.funFact is string && data.funFact.size() <= 300)) &&
+        (!('tryThis' in data) || (data.tryThis is string && data.tryThis.size() <= 300)) &&
+        data.saved is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStyleSave(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        (!('paletteNote' in data) || (data.paletteNote is string && data.paletteNote.size() <= 120)) &&
+        data.sticker is string && data.sticker.size() >= 1 && data.sticker.size() <= 30 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'appName', 'streakCount', 'bestStreak', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'appName', 'displayName', 'streakCount', 'bestStreak',
+          'lastActiveDate', 'totalTasksCompleted', 'totalFocusMinutes',
+          'notificationIntensity', 'reminderTimes', 'selectedTopics',
+          'wallpaperPreset', 'sfxMuted', 'themeMuted', 'themeVolume',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'displayName', 'streakCount', 'bestStreak',
+          'lastActiveDate', 'totalTasksCompleted', 'totalFocusMinutes',
+          'notificationIntensity', 'reminderTimes', 'selectedTopics',
+          'wallpaperPreset', 'sfxMuted', 'themeMuted', 'themeVolume',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'sticker', 'category', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'startTime', 'endTime', 'sticker', 'category', 'completed', 'completedDate', 'createdAt', 'updatedAt']) &&
+          isValidTask(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'startTime', 'endTime', 'sticker', 'category', 'completed', 'completedDate', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(goalId) &&
+          incoming().keys().hasAll(['userId', 'title', 'targetMinutes', 'elapsedSeconds', 'goalDate', 'sticker', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'targetMinutes', 'elapsedSeconds', 'goalDate', 'sticker', 'createdAt', 'updatedAt']) &&
+          isValidGoal(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(goalId) &&
+          isValidGoal(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetMinutes', 'elapsedSeconds', 'goalDate', 'sticker', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reminderId) &&
+          incoming().keys().hasAll(['userId', 'message', 'intensity', 'enabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'message', 'intensity', 'enabled', 'createdAt', 'updatedAt']) &&
+          isValidReminder(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(reminderId) &&
+          isValidReminder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['message', 'intensity', 'enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      match /learnCards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(cardId) &&
+          incoming().keys().hasAll(['userId', 'topic', 'headline', 'tldr', 'saved', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'topic', 'headline', 'tldr', 'funFact', 'tryThis', 'saved', 'createdAt', 'updatedAt']) &&
+          isValidLearnCard(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(cardId) &&
+          isValidLearnCard(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['saved', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      match /styleSaves/{saveId} {
+        allow get: if isOwner(userId) && isValidId(saveId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(saveId) &&
+          incoming().keys().hasAll(['userId', 'category', 'title', 'description', 'sticker', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'category', 'title', 'description', 'paletteNote', 'sticker', 'createdAt', 'updatedAt']) &&
+          isValidStyleSave(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(saveId) &&
+          isValidStyleSave(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'paletteNote', 'sticker', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(saveId);
+      }
+    }
+  }
+}
